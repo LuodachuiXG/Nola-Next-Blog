@@ -25,8 +25,23 @@ export function getServerUrl(): string {
  * @param init fetch 的额外参数(POST 的 body、headers 等)
  */
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  let forwardedFor: string | undefined;
+  if (typeof window === 'undefined') {
+    try {
+      const { headers } = await import('next/headers');
+      const h = await headers();
+      forwardedFor = h.get('x-forwarded-for') ?? h.get('x-real-ip') ?? undefined;
+    } catch {
+      /* 构建期等非请求上下文忽略 */
+    }
+  }
+
   const res = await fetch(getServerUrl() + path, {
     ...init,
+    headers: {
+      ...(init?.headers ?? {}),
+      ...(forwardedFor ? { 'x-forwarded-for': forwardedFor } : {}),
+    },
     signal: AbortSignal.timeout(API_TIMEOUT_MS),
   });
 
