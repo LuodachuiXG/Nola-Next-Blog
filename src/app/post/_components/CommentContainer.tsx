@@ -2,12 +2,12 @@
 import { Post } from '@/models/Post';
 import { Form } from '@heroui/form';
 import { Input, Textarea } from '@heroui/react';
-import { useActionState, useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@heroui/button';
 import { commentActionAddComment } from '@/lib/commentActions';
 import { toast } from '@/util/ToastUtil';
 import { Pager } from '@/models/Pager';
-import { redirect } from 'next/navigation';
+import { redirect, useRouter } from 'next/navigation';
 import PaginationContainer from '@/components/PaginationContainer';
 import { Comment } from '@/models/Comment';
 import TimeFormatLabel from './TimeFormatLabel';
@@ -68,17 +68,8 @@ function CommentForm({
   parentCommentId?: number | null;
   replyCommentId?: number | null;
 }) {
-  const addComment = commentActionAddComment.bind(
-    null,
-    post.postId,
-    parentCommentId ?? null,
-    replyCommentId ?? null,
-  );
-  const [state, fromAction, isPending] = useActionState(addComment, {
-    code: -1,
-    errMsg: null,
-    data: null,
-  });
+  const router = useRouter();
+  const [isPending, setIsPending] = useState<boolean>(false);
 
   // 昵称
   const [displayName, setDisplayName] = useState<string>('');
@@ -92,26 +83,40 @@ function CommentForm({
   // 标记评论是否发送成功，并且设为 true 后 2 秒内恢复 false
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
 
-  useEffect(() => {
-    // -1 为初始状态，不处理
-    if (state.code !== -1) {
-      if (state.code === 200) {
-        // 评论添加成功
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (isPending) return;
+
+    const formData = new FormData(e.currentTarget);
+    setIsPending(true);
+    try {
+      const res = await commentActionAddComment(
+        post.postId,
+        parentCommentId ?? null,
+        replyCommentId ?? null,
+        { code: -1, errMsg: null, data: null },
+        formData,
+      );
+      if (res.code === 200) {
         toast('评论已发送，审核通过后即可显示', 'success');
         setIsSuccess(true);
-        // 2 秒后恢复发送成功状态
+        setContent('');
+        router.refresh();
         setTimeout(() => {
           setIsSuccess(false);
         }, 2000);
       } else {
-        // 评论添加失败
-        toast(state.errMsg ?? '未知错误，请稍后重试', 'danger');
+        toast(res.errMsg ?? '未知错误，请稍后重试', 'danger');
       }
+    } catch {
+      toast('评论发送失败，请稍后重试', 'danger');
+    } finally {
+      setIsPending(false);
     }
-  }, [state]);
+  }
 
   return (
-    <Form action={fromAction}>
+    <Form onSubmit={handleSubmit}>
       <div className="w-full flex flex-col gap-4" id="comment-container">
         <div className="flex gap-4 flex-col md:flex-row">
           <Input

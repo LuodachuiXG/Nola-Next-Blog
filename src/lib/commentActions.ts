@@ -1,5 +1,6 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { apiCommentAddComment } from '@/api/apiComment';
 import { ApiResponse } from '@/models/response/ApiResponse';
 import { Comment } from '@/models/Comment';
@@ -19,6 +20,22 @@ export async function commentActionAddComment(
   preState: ApiResponse<Comment>,
   formData: FormData,
 ): Promise<ApiResponse<Comment>> {
+  // 拦截不带 Origin 或跨站来源的伪造 Server Action POST，避免被探测请求触发服务端渲染循环
+  const headerList = await headers();
+  const origin = headerList.get('origin');
+  if (!origin) {
+    return { code: 403, errMsg: '非法请求来源', data: null };
+  }
+  try {
+    const originHost = new URL(origin).host;
+    const reqHost = headerList.get('x-forwarded-host') ?? headerList.get('host');
+    if (reqHost && originHost !== reqHost.split(',')[0].trim()) {
+      return { code: 403, errMsg: '非法请求来源', data: null };
+    }
+  } catch {
+    return { code: 403, errMsg: '非法请求来源', data: null };
+  }
+
   const displayName = formData.get('displayName');
   const email = formData.get('email');
   const site = formData.get('site');
