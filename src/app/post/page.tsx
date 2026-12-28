@@ -15,13 +15,10 @@ import { notFound, redirect } from 'next/navigation';
 import { clsx } from 'clsx';
 import ErrorContainer from '@/components/ErrorContainer';
 import PostContentGate from './_components/PostContentGate';
-import { apiConfigGetBlogInfo } from '@/api/apiConfig';
 import {
-  SITE_NAME,
-  SITE_ORIGIN,
   buildPostDescription,
+  getSiteSeoInfo,
   postAbsoluteUrl,
-  postCanonicalUrl,
   toPublicImageUrl,
 } from '@/util/SeoUtil';
 
@@ -65,9 +62,11 @@ export async function generateMetadata(props: {
     };
   }
 
+  const site = await getSiteSeoInfo();
   const description = buildPostDescription(post);
-  const canonical = postCanonicalUrl(post);
-  const imageUrl = toPublicImageUrl(resolveCoverRaw(post));
+  const canonical = postAbsoluteUrl(post, site.origin);
+  const imageUrl =
+    toPublicImageUrl(resolveCoverRaw(post), site.origin) || site.logoUrl;
   const tagNames = post.tags?.map((t) => t.displayName) ?? [];
   const keywords = [
     post.title,
@@ -91,13 +90,13 @@ export async function generateMetadata(props: {
       publishedTime: new Date(post.createTime).toISOString(),
       modifiedTime: new Date(post.lastModifyTime ?? post.createTime).toISOString(),
       tags: tagNames,
-      images: [imageUrl],
+      ...(imageUrl ? { images: [imageUrl] } : {}),
     },
     twitter: {
       card: 'summary_large_image',
       title: post.title,
       description,
-      images: [imageUrl],
+      ...(imageUrl ? { images: [imageUrl] } : {}),
     },
   };
 }
@@ -140,19 +139,17 @@ export default async function PostPage(props: {
     }
   }
 
-  const [postContentRes, commentRes, blogInfoRes] = await Promise.all([
+  const [postContentRes, commentRes] = await Promise.all([
     apiPostGetPostContent(
       searchParams?.id ? stringToNumber(searchParams?.id) : undefined,
       searchParams?.slug,
     ),
-
     apiCommentGetComment(
       searchParams?.id ? stringToNumber(searchParams?.id) : null,
       searchParams?.slug ?? null,
       page,
       size,
     ),
-    apiConfigGetBlogInfo(),
   ]);
 
   const postContent = postContentRes.data;
@@ -206,11 +203,13 @@ export default async function PostPage(props: {
   }
 
   const post = postContent.post;
-  const canonicalUrl = postAbsoluteUrl(post);
+  const site = await getSiteSeoInfo();
+  const canonicalUrl = postAbsoluteUrl(post, site.origin);
   const description = buildPostDescription(post, content);
   const tagNames = post.tags?.map((t) => t.displayName) ?? [];
-  const coverImageUrl = toPublicImageUrl(resolveCoverRaw(post));
-  const authorName = blogInfoRes.data?.blogger || 'Loac';
+  const coverImageUrl =
+    toPublicImageUrl(resolveCoverRaw(post), site.origin) || site.logoUrl;
+  const authorName = site.blogger;
 
   const jsonLd = [
     {
@@ -218,12 +217,14 @@ export default async function PostPage(props: {
       '@type': 'BlogPosting',
       headline: post.title,
       description,
-      image: [coverImageUrl],
+      ...(coverImageUrl ? { image: [coverImageUrl] } : {}),
       author: { '@type': 'Person', name: authorName },
       publisher: {
         '@type': 'Organization',
-        name: SITE_NAME,
-        logo: { '@type': 'ImageObject', url: `${SITE_ORIGIN}/logo` },
+        name: site.fullTitle,
+        ...(site.logoUrl
+          ? { logo: { '@type': 'ImageObject', url: site.logoUrl } }
+          : {}),
       },
       datePublished: new Date(post.createTime).toISOString(),
       dateModified: new Date(post.lastModifyTime ?? post.createTime).toISOString(),
@@ -237,14 +238,14 @@ export default async function PostPage(props: {
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: '首页', item: SITE_ORIGIN },
+        { '@type': 'ListItem', position: 1, name: '首页', item: site.origin },
         ...(post.category
           ? [
               {
                 '@type': 'ListItem',
                 position: 2,
                 name: post.category.displayName,
-                item: `${SITE_ORIGIN}/?category=${encodeURIComponent(post.category.displayName)}`,
+                item: `${site.origin}/?category=${encodeURIComponent(post.category.displayName)}`,
               },
             ]
           : []),

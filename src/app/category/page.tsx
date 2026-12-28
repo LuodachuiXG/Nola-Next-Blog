@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { getSiteSeoInfo } from '@/util/SeoUtil';
 import { apiCategoryGetCategory } from '@/api/apiCategory';
 import PaginationContainer from '@/components/PaginationContainer';
 import { isInPageSizeList, PAGE_SIZE_LIST } from '@/util/ConstData';
@@ -7,11 +8,14 @@ import { stringToNumber } from '@/util/NumberUtil';
 import CategoryCard from './_components/CategoryCard';
 import ErrorContainer from '@/components/ErrorContainer';
 
-export const metadata: Metadata = {
-  title: '分类',
-  description: '按文章分类浏览 Loac 技术博客的全部文章，涵盖 Android、Java、Kotlin、Flutter、后端开发等技术方向。',
-  alternates: { canonical: '/category' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSiteSeoInfo();
+  return {
+    title: '分类',
+    description: `按分类浏览 ${site.fullTitle} 的文章。`,
+    alternates: { canonical: '/category' },
+  };
+}
 
 export const revalidate = 0;
 

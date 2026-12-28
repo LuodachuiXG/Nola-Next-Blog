@@ -8,7 +8,7 @@ import ErrorContainer from '@/components/ErrorContainer';
 import PostFilterAlert from '@/app/post/_components/PostFilterAlert';
 import { apiConfigGetBlogInfo } from '@/api/apiConfig';
 import type { Metadata } from 'next';
-import { SITE_ORIGIN } from '@/util/SeoUtil';
+import { getSiteSeoInfo } from '@/util/SeoUtil';
 
 /**
  * 首页 SEO metadata：筛选参数页 canonical 归一并 noindex，分页页使用自引用 canonical
@@ -70,14 +70,14 @@ export default async function PostPage(props: {
   // 文章列表
   const postList = postRes.data;
 
-  const siteTitle = `${blogInfoRes.data?.title ?? 'Loac'}${blogInfoRes.data?.subtitle ? ` | ${blogInfoRes.data.subtitle}` : ''}`;
+  const site = await getSiteSeoInfo();
+  const siteTitle = site.fullTitle;
   const siteJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: siteTitle,
-    url: SITE_ORIGIN,
-    description:
-      'Loac 的个人技术博客，分享 Android、Java、Kotlin、Flutter、后端开发实战经验与日常折腾记录。',
+    url: site.origin,
+    description: site.description,
     inLanguage: 'zh-CN',
   };
 

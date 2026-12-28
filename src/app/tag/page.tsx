@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { getSiteSeoInfo } from '@/util/SeoUtil';
 import { apiTagGetTag } from '@/api/apiTag';
 import TagChip from './_components/TagChip';
 import PaginationContainer from '@/components/PaginationContainer';
@@ -7,11 +8,14 @@ import { isInPageSizeList, PAGE_SIZE_LIST } from '@/util/ConstData';
 import { redirect } from 'next/navigation';
 import ErrorContainer from '@/components/ErrorContainer';
 
-export const metadata: Metadata = {
-  title: '标签',
-  description: '通过标签索引浏览 Loac 技术博客的文章，快速查找感兴趣的技术主题与关键词。',
-  alternates: { canonical: '/tag' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSiteSeoInfo();
+  return {
+    title: '标签',
+    description: `按标签检索 ${site.fullTitle} 的文章。`,
+    alternates: { canonical: '/tag' },
+  };
+}
 
 export const revalidate = 0;
 

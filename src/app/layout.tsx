@@ -8,6 +8,7 @@ import { Metadata, Viewport } from 'next';
 import Footer from '@/components/Footer';
 import { Suspense } from 'react';
 import { Skeleton } from '@heroui/skeleton';
+import { getSiteSeoInfo } from '@/util/SeoUtil';
 
 export const viewport: Viewport = {
   initialScale: 1,
@@ -17,46 +18,21 @@ export const viewport: Viewport = {
 /**
  * 根据博客信息动态生成 Metadata 数据
  */
-export async function generateMetadata() {
-  const blogInfoRes = await apiConfigGetBlogInfo();
-  const blogInfo = blogInfoRes.data;
-
-  // 博客标题
-  const blogTitle = blogInfo
-    ? `${blogInfo.title + (blogInfo.subtitle ? ` | ${blogInfo.subtitle}` : '')}`
-    : 'Nola Blog';
-
-  const description =
-    'Loac 的个人技术博客，分享 Android、Java、Kotlin、Flutter、后端开发实战经验与日常折腾记录。';
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSiteSeoInfo();
 
   return {
-    metadataBase: new URL('https://loac.cc'),
+    metadataBase: new URL(site.origin),
     title: {
-      template: `%s - ${blogTitle}`,
-      default: blogTitle,
+      template: `%s - ${site.fullTitle}`,
+      default: site.fullTitle,
     },
-    description,
-    keywords: [
-      'Loac',
-      '我不是罗大锤',
-      '技术博客',
-      'Android',
-      'Java',
-      'Kotlin',
-      'Flutter',
-      '后端开发',
-    ],
-    applicationName: blogTitle,
-    authors: [{ name: blogInfo?.blogger ?? 'Loac', url: 'https://loac.cc' }],
-    creator: blogInfo?.blogger ?? 'Loac',
-    publisher: blogTitle,
-    alternates: {
-      types: {
-        'application/rss+xml': [
-          { url: 'https://loac.cc/rss.xml', title: `${blogTitle} RSS` },
-        ],
-      },
-    },
+    description: site.description,
+    keywords: site.keywords,
+    applicationName: site.fullTitle,
+    authors: [{ name: site.blogger, url: site.origin }],
+    creator: site.blogger,
+    publisher: site.fullTitle,
     robots: {
       index: true,
       follow: true,
@@ -64,27 +40,30 @@ export async function generateMetadata() {
     openGraph: {
       type: 'website',
       locale: 'zh_CN',
-      url: 'https://loac.cc',
-      siteName: blogTitle,
-      title: blogTitle,
-      description,
-      images: blogInfo?.logo ? [blogInfo.logo] : ['https://loac.cc/logo'],
+      url: site.origin,
+      siteName: site.fullTitle,
+      title: site.fullTitle,
+      description: site.description,
+      ...(site.logoUrl ? { images: [site.logoUrl] } : {}),
     },
     twitter: {
       card: 'summary_large_image',
-      title: blogTitle,
-      description,
-      images: blogInfo?.logo ? [blogInfo.logo] : ['https://loac.cc/logo'],
+      title: site.fullTitle,
+      description: site.description,
+      ...(site.logoUrl ? { images: [site.logoUrl] } : {}),
     },
     // 博客图标
-    icons: [
-      {
-        url: blogInfo?.logo ?? '',
-        rel: 'icon',
-        type: 'image/png',
-      },
-    ] as NonNullable<Metadata['icons']>,
-  } as Metadata;
+    ...(site.iconUrl
+      ? {
+          icons: [
+            {
+              url: site.iconUrl,
+              rel: 'icon',
+            },
+          ] as NonNullable<Metadata['icons']>,
+        }
+      : {}),
+  };
 }
 
 export default async function RootLayout({
@@ -102,6 +81,7 @@ export default async function RootLayout({
   const blogInfo = blogInfoRes.data;
   // 菜单项
   const menuItems = menuItemRes.data;
+  const site = await getSiteSeoInfo();
 
   return (
     <html lang="zh-CN" suppressHydrationWarning>
@@ -109,8 +89,8 @@ export default async function RootLayout({
         <link
           rel="alternate"
           type="application/rss+xml"
-          title="Loac | 我不是罗大锤 RSS"
-          href="https://loac.cc/rss.xml"
+          title={`${site.fullTitle} RSS`}
+          href={`${site.origin}/rss.xml`}
         />
       </head>
       <body className="w-dvw h-dvh antialiased bg-background text-foreground overflow-clip">

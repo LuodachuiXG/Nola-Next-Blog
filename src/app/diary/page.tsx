@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { getSiteSeoInfo } from '@/util/SeoUtil';
 import { isInPageSizeList, PAGE_SIZE_LIST } from '@/util/ConstData';
 import { redirect } from 'next/navigation';
 import { stringToNumber } from '@/util/NumberUtil';
@@ -7,11 +8,14 @@ import PaginationContainer from '@/components/PaginationContainer';
 import { apiDiaryGetDiary } from '@/api/apiDiary';
 import DiaryCard from './_components/DiaryCard';
 
-export const metadata: Metadata = {
-  title: '日记',
-  description: 'Loac 的日常碎碎念与生活记录，工作、学习和折腾之外的随笔。',
-  alternates: { canonical: '/diary' },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSiteSeoInfo();
+  return {
+    title: '日记',
+    description: `${site.fullTitle} 的日记与随笔。`,
+    alternates: { canonical: '/diary' },
+  };
+}
 
 export const revalidate = 0;
 
