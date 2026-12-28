@@ -9,6 +9,8 @@ import ErrorContainer from '@/components/ErrorContainer';
 
 export const metadata: Metadata = {
   title: '标签',
+  description: '通过标签索引浏览 Loac 技术博客的文章，快速查找感兴趣的技术主题与关键词。',
+  alternates: { canonical: '/tag' },
 };
 
 export const revalidate = 0;

@@ -9,6 +9,8 @@ import DiaryCard from './_components/DiaryCard';
 
 export const metadata: Metadata = {
   title: '日记',
+  description: 'Loac 的日常碎碎念与生活记录，工作、学习和折腾之外的随笔。',
+  alternates: { canonical: '/diary' },
 };
 
 export const revalidate = 0;

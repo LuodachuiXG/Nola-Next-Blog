@@ -26,13 +26,55 @@ export async function generateMetadata() {
     ? `${blogInfo.title + (blogInfo.subtitle ? ` | ${blogInfo.subtitle}` : '')}`
     : 'Nola Blog';
 
+  const description =
+    'Loac 的个人技术博客，分享 Android、Java、Kotlin、Flutter、后端开发实战经验与日常折腾记录。';
+
   return {
+    metadataBase: new URL('https://loac.cc'),
     title: {
       template: `%s - ${blogTitle}`,
-      default: `首页 - ${blogTitle}`,
+      default: blogTitle,
+    },
+    description,
+    keywords: [
+      'Loac',
+      '我不是罗大锤',
+      '技术博客',
+      'Android',
+      'Java',
+      'Kotlin',
+      'Flutter',
+      '后端开发',
+    ],
+    applicationName: blogTitle,
+    authors: [{ name: blogInfo?.blogger ?? 'Loac', url: 'https://loac.cc' }],
+    creator: blogInfo?.blogger ?? 'Loac',
+    publisher: blogTitle,
+    alternates: {
+      types: {
+        'application/rss+xml': [
+          { url: 'https://loac.cc/rss.xml', title: `${blogTitle} RSS` },
+        ],
+      },
+    },
+    robots: {
+      index: true,
+      follow: true,
     },
     openGraph: {
-      images: [blogInfo?.logo ?? ''],
+      type: 'website',
+      locale: 'zh_CN',
+      url: 'https://loac.cc',
+      siteName: blogTitle,
+      title: blogTitle,
+      description,
+      images: blogInfo?.logo ? [blogInfo.logo] : ['https://loac.cc/logo'],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: blogTitle,
+      description,
+      images: blogInfo?.logo ? [blogInfo.logo] : ['https://loac.cc/logo'],
     },
     // 博客图标
     icons: [
@@ -62,7 +104,15 @@ export default async function RootLayout({
   const menuItems = menuItemRes.data;
 
   return (
-    <html lang="zh" suppressHydrationWarning>
+    <html lang="zh-CN" suppressHydrationWarning>
+      <head>
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Loac | 我不是罗大锤 RSS"
+          href="https://loac.cc/rss.xml"
+        />
+      </head>
       <body className="w-dvw h-dvh antialiased bg-background text-foreground overflow-clip">
         <Providers>
           <div className="w-dvw h-dvh relative overflow-y-auto scroll-smooth dark:bg-[#18171D] bg-[#F7F9FF]">

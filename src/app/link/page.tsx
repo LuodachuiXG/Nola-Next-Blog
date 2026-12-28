@@ -5,6 +5,8 @@ import ErrorContainer from '@/components/ErrorContainer';
 
 export const metadata: Metadata = {
   title: '友情链接',
+  description: 'Loac 技术博客的友情链接页面，与各位开发者的个人博客和优质站点互相交流。',
+  alternates: { canonical: '/link' },
 };
 
 export const revalidate = 0;

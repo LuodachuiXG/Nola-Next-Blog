@@ -6,6 +6,29 @@ import { isInPageSizeList, PAGE_SIZE_LIST } from '@/util/ConstData';
 import { redirect } from 'next/navigation';
 import ErrorContainer from '@/components/ErrorContainer';
 import PostFilterAlert from '@/app/post/_components/PostFilterAlert';
+import { apiConfigGetBlogInfo } from '@/api/apiConfig';
+import type { Metadata } from 'next';
+import { SITE_ORIGIN } from '@/util/SeoUtil';
+
+/**
+ * 首页 SEO metadata：筛选参数页 canonical 归一并 noindex，分页页使用自引用 canonical
+ */
+export async function generateMetadata(props: {
+  searchParams?: Promise<{ page?: string; tag?: string; category?: string }>;
+}): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const page = stringToNumber(searchParams?.page, 1);
+  if (searchParams?.tag || searchParams?.category) {
+    return {
+      alternates: { canonical: '/' },
+      robots: { index: false, follow: true },
+    };
+  }
+  if (page > 1) {
+    return { alternates: { canonical: `/?page=${page}` } };
+  }
+  return { alternates: { canonical: '/' } };
+}
 
 // 文章缓存过期时间（秒）
 export const revalidate = 0;
@@ -34,9 +57,10 @@ export default async function PostPage(props: {
     redirect(`/?page=${page}&size=${PAGE_SIZE_LIST[2]}`);
   }
 
-  // 获取文章列表
-  const [postRes] = await Promise.all([
+  // 获取文章列表和博客信息
+  const [postRes, blogInfoRes] = await Promise.all([
     apiPostGetPosts(page, size, null, null, null, tagFilter, categoryFilter),
+    apiConfigGetBlogInfo(),
   ]);
 
   if (postRes.errMsg) {
@@ -46,8 +70,28 @@ export default async function PostPage(props: {
   // 文章列表
   const postList = postRes.data;
 
+  const siteTitle = `${blogInfoRes.data?.title ?? 'Loac'}${blogInfoRes.data?.subtitle ? ` | ${blogInfoRes.data.subtitle}` : ''}`;
+  const siteJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: siteTitle,
+    url: SITE_ORIGIN,
+    description:
+      'Loac 的个人技术博客，分享 Android、Java、Kotlin、Flutter、后端开发实战经验与日常折腾记录。',
+    inLanguage: 'zh-CN',
+  };
+
   return (
     <div className="flex flex-col h-full">
+      <h1 className="sr-only">
+        {tagFilter || categoryFilter
+          ? `${tagFilter ?? categoryFilter} 相关文章 - ${siteTitle}`
+          : siteTitle}
+      </h1>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
+      />
       <div className="flex-grow">
         {/* 文章列表 */}
         {postList && (
